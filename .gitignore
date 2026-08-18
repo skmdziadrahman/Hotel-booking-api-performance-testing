@@ -1,0 +1,27 @@
+# JMeter runtime output
+*.jtl
+*.log
+jmeter.log
+
+# Generated dashboards and large result artifacts
+results/raw/
+results/html/
+report-output/
+
+# Local overrides and secrets
+*.properties.local
+.env
+.env.*
+!.env.example
+
+# IDE and operating-system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary files
+*.tmp
+*.bak
+*~

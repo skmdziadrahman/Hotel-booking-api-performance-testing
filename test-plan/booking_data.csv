@@ -1,0 +1,11 @@
+firstname,lastname,totalprice,depositpaid,checkin,checkout,additionalneeds
+Ziad,Rahman,2000,true,2026-01-01,2026-01-05,Breakfast
+Alice,Johnson,1500,true,2026-02-10,2026-02-14,Lunch
+Bob,Smith,3200,false,2026-03-05,2026-03-09,Dinner
+Carla,Gomez,900,true,2026-04-01,2026-04-03,None
+David,Lee,4100,true,2026-05-15,2026-05-20,Breakfast
+Emma,Wilson,2750,false,2026-06-01,2026-06-07,Lunch
+Farhan,Islam,1800,true,2026-07-11,2026-07-13,None
+Grace,Kim,3600,true,2026-08-01,2026-08-06,Breakfast
+Hassan,Ali,2200,false,2026-09-09,2026-09-12,Dinner
+Ivy,Chen,1250,true,2026-10-02,2026-10-04,None
