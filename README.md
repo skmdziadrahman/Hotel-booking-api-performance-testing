@@ -1,8 +1,6 @@
 # Hotel Booking API Performance Testing
 
-Apache JMeter performance test suite for the public [Restful Booker](https://restful-booker.herokuapp.com/) API. The project exercises a complete booking lifecycle under smoke, load, stress, spike, endurance, scalability, capacity, and volume workloads, with the recorded JMeter Summary Report exports included for review.
-
-
+Apache JMeter performance test suite for the public [Restful Booker](https://restful-booker.herokuapp.com/) API. The project exercises a complete booking lifecycle under smoke, load, stress, spike, endurance, scalability, capacity, and volume workloads. Both the compact JMeter Summary Report CSV exports and a full JMeter HTML dashboard report are included for review.
 
 ## Test coverage
 
@@ -22,7 +20,7 @@ Each virtual-user iteration follows this API workflow:
 | 9    | `DeleteBooking`            | `DELETE` | `/booking/{id}` |
 
 
-The plan uses JSON and response assertions to validate status codes, non-empty responses, created resources, authentication tokens, and persisted full/partial updates. Booking inputs are parameterized from a 10-row UTF-8 CSV file. A 1-second constant think time and a 0.5-1.5-second uniform random delay are configured in the plan.
+The plan uses JSON and response assertions to validate status codes, non-empty responses, created resources, authentication tokens, and persisted full/partial updates. Booking inputs are parameterized from a 10-row UTF-8 CSV file. A 1-second constant think time and a 0.5–1.5-second uniform random delay are configured in the plan.
 
 ## Workload model
 
@@ -44,11 +42,82 @@ The checked-in plan was created with JMeter 5.6.3 and runs thread groups seriall
 | Volume        | 50    | 30 s    | 100 iterations        | 45,000            |
 
 
-Planned requests assume all nine samplers complete once per iteration. Runtime failures can reduce downstream sample counts.
+ Planned requests assume all nine samplers complete once per iteration. Runtime failures can reduce downstream sample counts.
+
+## Repository structure
+
+```text
+.
+├── README.md
+├── .gitignore
+├── Screenshot_1.png
+├── Screenshot_2.png
+├── test-plan/
+│   ├── API_Performance_Testing_Final.jmx
+│   ├── booking_data.csv
+│   └── API_Performance_Testing_Final.html/    # generated JMeter HTML dashboard
+│       ├── index.html
+│       ├── statistics.json
+│       ├── content/
+│       └── sbadmin2-1.0.7/
+└── results/
+    ├── README.md
+    └── summary/
+        ├── 1smoke_test.csv
+        ├── 2load_test.csv
+        ├── ...
+        └── 8volume_test.csv
+```
+
+Raw `.jtl` files and `jmeter.log` are excluded from version control by `.gitignore`. The HTML dashboard under `test-plan/` is committed so the report can be opened without re-running the suite.
+
+## Prerequisites
+
+- Java 8 or later (use the version supported by your chosen JMeter release)
+- Apache JMeter 5.6.3 recommended for compatibility with the checked-in plan
+
+## Running the tests
+
+
+
+### Safer interactive workflow
+
+1. Open `test-plan/API_Performance_Testing_Final.jmx` in JMeter.
+2. Disable every Thread Group.
+3. Enable only the scenario you are authorized to run. Start with **Smoke Test**.
+4. Run the test and inspect assertion failures and listeners.
+
+The saved plan contains all 11 thread groups and they are enabled by default. Starting it unchanged launches the complete suite sequentially, including the 300-user stress and 500-user spike tests.
+
+### Non-GUI execution
+
+For load generation, JMeter's non-GUI mode is recommended. Run from the `test-plan` directory so the relative `booking_data.csv` path resolves correctly:
+
+```bash
+cd test-plan
+jmeter -n -t API_Performance_Testing_Final.jmx -l API_Performance_Testing_Final.jtl
+```
+
+
+
+### Generating the HTML dashboard
+
+The `API_Performance_Testing_Final.html/` folder in `test-plan/` was generated from the recorded `.jtl` file with:
+
+```bash
+cd test-plan
+jmeter -g API_Performance_Testing_Final.jtl -o API_Performance_Testing_Final.html
+```
+
+JMeter requires the output directory to be empty or absent, so delete or rename it before regenerating. Open `test-plan/API_Performance_Testing_Final.html/index.html` in a browser to view the dashboard (APDEX, statistics, response times, throughput, and over-time graphs).
 
 ## Recorded results
 
-These values come directly from the `TOTAL` row of each included JMeter Summary Report CSV. Response times are in milliseconds and throughput is requests per second.
+
+
+### Per-scenario summary (Summary Report CSV exports)
+
+These values come from the `TOTAL` row of each file in `results/summary/`. Response times are in milliseconds and throughput is requests per second.
 
 
 | Scenario      | Samples | Avg | Min | Max    | Error rate | Throughput |
@@ -68,75 +137,37 @@ These values come directly from the `TOTAL` row of each included JMeter Summary 
 
 
 
+### Full-suite run (HTML dashboard)
+
+The dashboard covers one end-to-end execution of the complete plan: **90,950 samples, 660 failures (0.73% error rate), 68.65 requests/s**, with an overall APDEX of **0.973** (T = 500 ms, F = 1.5 s).
+
+
+| Label                    | Samples | Errors | Error % | Avg | Median | 90th pct | 95th pct | 99th pct | Max   | Throughput | APDEX |
+| ------------------------ | ------- | ------ | ------- | --- | ------ | -------- | -------- | -------- | ----- | ---------- | ----- |
+| **Total**                | 90,950  | 660    | 0.73%   | 308 | 275    | 286      | 290      | 554      | 9,236 | 68.65      | 0.973 |
+| CreateBooking            | 10,171  | 4      | 0.04%   | 282 | 272    | 285      | 290      | 978      | 5,310 | 7.72       | 0.993 |
+| CreateToken              | 10,147  | 2      | 0.02%   | 282 | 272    | 285      | 293      | 967      | 5,274 | 7.70       | 0.992 |
+| DeleteBooking            | 10,021  | 178    | 1.78%   | 282 | 272    | 284      | 289      | 978      | 5,280 | 7.60       | 0.977 |
+| GetBookingIds            | 10,180  | 4      | 0.04%   | 498 | 280    | 1,241    | 1,473    | 2,361    | 6,187 | 7.70       | 0.874 |
+| GetPartialUpdatedBooking | 10,036  | 158    | 1.57%   | 281 | 272    | 284      | 289      | 965      | 6,249 | 7.61       | 0.979 |
+| GetSpecificBooking       | 10,158  | 14     | 0.14%   | 282 | 272    | 285      | 291      | 967      | 5,278 | 7.71       | 0.992 |
+| GetUpdatedBooking        | 10,077  | 102    | 1.01%   | 289 | 272    | 285      | 291      | 966      | 6,248 | 7.64       | 0.980 |
+| PartialUpdateBooking     | 10,053  | 136    | 1.35%   | 287 | 272    | 284      | 290      | 962      | 5,276 | 7.63       | 0.978 |
+| UpdateBooking            | 10,107  | 62     | 0.61%   | 287 | 272    | 285      | 290      | 975      | 9,236 | 7.67       | 0.988 |
+
+
+
+
 ### Observations
 
-- Smoke, load, stress, spike, scalability stage 1, and scalability stage 4 completed with no recorded errors.
-- The spike run achieved the highest aggregate throughput (418.33 requests/s), while average response time rose to 584 ms and the maximum reached 6.68 s.
-- The endurance run developed a 1.274% aggregate error rate. Errors increased later in the workflow, reaching 3.316% for deletion, and the longest response was 8.61 s.
-- The capacity run had the highest aggregate error rate (5.359%). `GetBookingIds` was the main failure hotspot at 24.841%, and `PartialUpdateBooking` produced the run's 20.67-second maximum.
-- The volume run recorded 37,694 samples versus 45,000 planned requests, with a 0.761% aggregate error rate and a 96.68-second maximum. Failed or interrupted workflow steps can explain why recorded samples are lower than the theoretical total.
-- The four scalability results are not perfectly monotonic, so they should not alone be treated as proof of a capacity limit. Shared-host variability, network conditions, and test-client resources were not captured in the summary exports.
-
-These exports contain average, minimum, maximum, standard deviation, error rate, and throughput—but no percentile metrics. For service-level decisions, retain raw `.jtl` data and evaluate p90, p95, and p99 latency in a controlled environment.
-
-## Repository structure
-
-```text
-.
-├── README.md
-├── .gitignore
-├── test-plan/
-│   ├── API_Performance_Testing_Final.jmx
-│   └── booking_data.csv
-└── results/
-    ├── README.md
-    └── summary/
-        ├── 1smoke_test.csv
-        ├── 2load_test.csv
-        ├── ...
-        └── 8volume_test.csv
-```
+- The median response time is stable at ~272 ms across every endpoint, so the API's typical behaviour is consistent regardless of the operation.
+- `GetBookingIds` is the clear outlier: its average (498 ms) and 90th/95th percentiles (1,241 ms / 1,473 ms) are far above every other label, giving it the worst APDEX (0.874). It also returns by far the most data (298 KB/s of the 350 KB/s total), which is the likely cause — the endpoint returns the full booking-ID list.
+- Failures cluster in the second half of the workflow: `DeleteBooking` (1.78%), `GetPartialUpdatedBooking` (1.57%), and `PartialUpdateBooking` (1.35%) fail most, while `CreateToken` and `CreateBooking` are almost error-free. This points to dependency failures — an iteration whose earlier step failed leaves nothing valid for the later steps to act on — rather than an independent defect in DELETE or PATCH.
+- Tail latency is much worse than the typical case: the 99th percentile jumps to ~1 s for most labels and maximums reach 5–9 s, so a small share of requests is disproportionately slow.
+- Per-scenario, smoke, load, stress, spike, scalability 1, and scalability 4 completed with no recorded errors. The capacity run had the highest error rate (5.359%), with `GetBookingIds` as the main failure hotspot. The endurance run developed a 1.274% error rate over its 300-second duration.
+- The four scalability results are not perfectly monotonic, so they should not alone be treated as proof of a capacity limit. Shared-host variability, network conditions, and test-client resources were not captured in the exports.
 
 
-
-## Prerequisites
-
-- Java 8 or later (use the version supported by your chosen JMeter release)
-- Apache JMeter 5.6.3 recommended for compatibility with the checked-in plan
-
-Confirm the installation:
-
-```bash
-jmeter --version
-```
-
-
-
-## Running the tests
-
-
-
-### Safer interactive workflow
-
-1. Open `test-plan/API_Performance_Testing_Final.jmx` in JMeter.
-2. Disable every Thread Group.
-3. Enable only the scenario you are authorized to run. Start with **Smoke Test**.
-4. Run the test and inspect assertion failures and listeners.
-
-The saved plan contains all 11 thread groups and they are enabled by default. Starting it unchanged launches the complete suite sequentially, including 300-user stress and 500-user spike tests.
-
-### Non-GUI execution
-
-For load generation, JMeter's non-GUI mode is recommended. First save a copy of the plan with only the intended thread group enabled, then run from the `test-plan` directory so the relative `booking_data.csv` path resolves correctly:
-
-```bash
-cd test-plan
-jmeter -n -t API_Performance_Testing_Final.jmx \
-  -l ../results/raw/smoke.jtl \
-  -e -o ../results/html/smoke
-```
-
-Choose new output paths for every run; JMeter requires the HTML report directory to be empty or absent. Generated raw and HTML reports are ignored by Git because they can be large. Export the compact Aggregate or Summary Report CSV separately when a result should be retained in `results/summary/`.
 
 ## Test data and configuration notes
 
@@ -144,7 +175,16 @@ Choose new output paths for every run; JMeter requires the HTML report directory
 - The target host is `restful-booker.herokuapp.com` over HTTPS.
 - The plan contains Restful Booker demo credentials (`admin` / `password123`) to obtain an authentication token. They are public test credentials, not private project secrets.
 - The target domain is repeated in sampler configuration. Before pointing the plan elsewhere, update the HTTP samplers consistently and move any real credentials to JMeter properties, environment-backed configuration, or a secrets manager. Never commit production credentials.
-- Results are environment-specific snapshots, not a universal benchmark of the API. Record the execution date, JMeter/Java versions, client hardware, network location, target environment, and acceptance thresholds for future runs.
+- Results are environment-specific snapshots against a free shared-hosting demo API, not a universal benchmark. Record the execution date, JMeter/Java versions, client hardware, network location, target environment, and acceptance thresholds for future runs.
 
 
 
+## Report screenshots
+
+APDEX and requests summary:
+
+![APDEX and Requests Summary](Report_1.png)
+
+Statistics table:
+
+![Statistics](Report_2.png)
